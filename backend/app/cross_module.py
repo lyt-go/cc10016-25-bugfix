@@ -110,34 +110,13 @@ def analyze_behavior_for_data_analysis(species_name: str) -> dict[str, Any]:
 
 
 def trigger_threat_from_patrol(patrol_id: int) -> dict[str, Any]:
-    """当巡护记录发现威胁时，自动创建对应的威胁评估条目。"""
-    from app.store import store
-    patrol = store.find("patrol_record", patrol_id)
-    if not patrol:
-        return {"error": f"巡护记录 {patrol_id} 不存在"}
-    threat_type = str(patrol.get("威胁类型", ""))
-    finding = str(patrol.get("发现情况", ""))
-    if not threat_type or threat_type in ("无", "正常", "安全"):
-        return {"error": f"巡护记录 {patrol_id} 无明确威胁类型", "threat_type": threat_type}
+    """巡护发现进入评估入口：经发现复核回执裁决后决定是否立案。
 
-    rows = store.rows("threat_assessment")
-    new_id = max((int(r.get("id", 0)) for r in rows), default=0) + 1
-    assessment = {
-        "id": new_id,
-        "评估对象": str(patrol.get("巡护路线", "")),
-        "威胁类别": threat_type,
-        "威胁程度": "中",
-        "影响范围": finding,
-        "缓解建议": f"基于巡护发现：{finding}，建议开展专项评估",
-        "评估人": str(patrol.get("巡护人员", "系统")),
-        "评估日期": str(patrol.get("巡护日期", date.today().isoformat())),
-        "备注说明": f"由巡护记录 #{patrol_id} 自动触发",
-        "status": "待评估",
-        "pending": True,
-        "abnormal": bool(patrol.get("abnormal")),
-    }
-    rows.append(assessment)
-    return {"created": True, "assessment_id": new_id, "assessment": assessment}
+    裁决规则见 app.finding_review.intake_finding：明确无威胁（含两边带空格
+    的写法）不得建案；类型空缺的保留原收件进入待证实；类型明确的核准后立案。
+    """
+    from app.finding_review import intake_finding
+    return intake_finding(patrol_id)
 
 
 def update_species_population_from_census(census_id: int) -> dict[str, Any]:

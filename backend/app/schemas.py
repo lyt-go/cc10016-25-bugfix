@@ -29,3 +29,19 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class SupplementPayload(BaseModel):
+    """发现补录：班组并发补交的照片、分类与辨认方式。"""
+
+    team: str = ""
+    threat_type: str = ""
+    photo: str = ""
+    note: str = ""
+    method: str = "复核照片和来源"
+
+
+class AcceptPayload(BaseModel):
+    """发现接办：值班员凭收件回执接办。"""
+
+    officer: str = ""

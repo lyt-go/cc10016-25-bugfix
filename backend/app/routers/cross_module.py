@@ -13,6 +13,15 @@ from app.cross_module import (
     trigger_threat_from_patrol,
     update_species_population_from_census,
 )
+from app.finding_review import (
+    accept_finding,
+    assessment_todo,
+    get_receipt,
+    receipt_for_patrol,
+    review_list,
+    supplement_finding,
+)
+from app.schemas import AcceptPayload, SupplementPayload
 
 router = APIRouter(prefix="/api/cross", tags=["跨模块数据流"])
 
@@ -37,10 +46,65 @@ def get_analysis_from_behavior(species_name: str):
 
 @router.post("/threat/from-patrol/{patrol_id}")
 def create_threat_from_patrol(patrol_id: int):
-    """根据巡护记录自动创建威胁评估。"""
+    """巡护发现进入评估入口：按发现复核回执裁决立案/无案/待复勘。"""
     result = trigger_threat_from_patrol(patrol_id)
     if "error" in result:
-        raise HTTPException(status_code=400, detail=result["error"])
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@router.get("/threat/todo")
+def get_threat_todo():
+    """评估待办：待评估/评估中的评估报告，发现编号与巡护复核清单对齐。"""
+    return {"items": assessment_todo()}
+
+
+@router.get("/finding/review-list")
+def get_finding_review_list():
+    """巡护复核清单：全部发现复核回执，按发现编号排序。"""
+    return {"items": review_list()}
+
+
+@router.get("/finding/by-patrol/{patrol_id}")
+def get_finding_receipt_by_patrol(patrol_id: int):
+    """巡护详情查询同一份发现复核回执（无威胁/待证实/可接办）。"""
+    receipt = receipt_for_patrol(patrol_id)
+    if receipt is None:
+        raise HTTPException(status_code=404, detail=f"巡护记录 {patrol_id} 的发现尚未收件")
+    return receipt
+
+
+@router.get("/finding/{finding_no}/receipt")
+def get_finding_receipt(finding_no: str):
+    """按发现编号查询发现复核回执。"""
+    receipt = get_receipt(finding_no)
+    if receipt is None:
+        raise HTTPException(status_code=404, detail=f"发现 {finding_no} 尚未收件")
+    return receipt
+
+
+@router.post("/finding/{finding_no}/supplement")
+def supplement_finding_materials(finding_no: str, payload: SupplementPayload):
+    """班组补录发现的照片与分类；同一照片只登记一次，原复勘只核销一次。"""
+    result = supplement_finding(
+        finding_no,
+        team=payload.team,
+        threat_type=payload.threat_type,
+        photo=payload.photo,
+        note=payload.note,
+        method=payload.method,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@router.post("/finding/{finding_no}/accept")
+def accept_finding_receipt(finding_no: str, payload: AcceptPayload):
+    """值班员凭收件回执接办，按结论返回无案/待核/实案结果。"""
+    result = accept_finding(finding_no, officer=payload.officer)
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
     return result
 
 

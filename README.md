@@ -77,5 +77,24 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 发现复核回执（巡护 → 威胁评估）
+
+巡护发现进入评估的唯一入口是 `POST /api/cross/threat/from-patrol/{id}`，由
+`backend/app/finding_review.py` 按发现复核回执裁决，配套接口：
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/cross/finding/by-patrol/{id}` | 巡护详情查同一份回执（无威胁/待证实/可接办） |
+| `GET /api/cross/finding/{发现编号}/receipt` | 按发现编号查回执 |
+| `POST /api/cross/finding/{发现编号}/supplement` | 班组补录照片与分类；同一照片只登记一次，原复勘只核销一次 |
+| `POST /api/cross/finding/{发现编号}/accept` | 值班员凭回执接办，返回无案/待核/实案 |
+| `GET /api/cross/finding/review-list` | 巡护复核清单 |
+| `GET /api/cross/threat/todo` | 评估待办（发现编号与复核清单对齐） |
+
+裁决规则：威胁类型去空白后判定，明确无威胁（含「 无 」这类带空格写法）不得建案；
+类型空缺的保留原收件现场描述转入待复勘；类型明确的核准后立案。关联回执的评估
+开始评估时使用回执核准的现场类型，未确认类型或未开始评估直接签发都会被拒绝；
+已签发评估保持原分类原描述，后续补录只调整回执结论并写入复核轨迹。
+
 领域：应用开发
 子方向：web前端/全栈开发

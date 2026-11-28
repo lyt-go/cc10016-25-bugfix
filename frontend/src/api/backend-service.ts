@@ -79,6 +79,52 @@ export async function triggerThreatFromPatrol(patrolId: number): Promise<any> {
   return await response.json()
 }
 
+// 发现复核回执 API
+export async function getFindingReceiptByPatrol(patrolId: number): Promise<any> {
+  const response = await request(`/api/cross/finding/by-patrol/${patrolId}`)
+  if (!response.ok) throw new Error('发现复核回执读取失败')
+  return await response.json()
+}
+
+export async function getFindingReceipt(findingNo: string): Promise<any> {
+  const response = await request(`/api/cross/finding/${encodeURIComponent(findingNo)}/receipt`)
+  if (!response.ok) throw new Error('发现复核回执读取失败')
+  return await response.json()
+}
+
+export async function supplementFinding(
+  findingNo: string,
+  payload: { team?: string; threat_type?: string; photo?: string; note?: string; method?: string },
+): Promise<any> {
+  const response = await request(`/api/cross/finding/${encodeURIComponent(findingNo)}/supplement`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) throw new Error('发现补录登记失败')
+  return await response.json()
+}
+
+export async function acceptFinding(findingNo: string, officer = ''): Promise<any> {
+  const response = await request(`/api/cross/finding/${encodeURIComponent(findingNo)}/accept`, {
+    method: 'POST',
+    body: JSON.stringify({ officer }),
+  })
+  if (!response.ok) throw new Error('发现接办失败')
+  return await response.json()
+}
+
+export async function loadFindingReviewList(): Promise<any> {
+  const response = await request('/api/cross/finding/review-list')
+  if (!response.ok) throw new Error('巡护复核清单读取失败')
+  return await response.json()
+}
+
+export async function loadThreatTodo(): Promise<any> {
+  const response = await request('/api/cross/threat/todo')
+  if (!response.ok) throw new Error('评估待办读取失败')
+  return await response.json()
+}
+
 export async function updateSpeciesFromCensus(censusId: number): Promise<any> {
   const response = await request(`/api/cross/species/from-census/${censusId}`, { method: 'POST' })
   if (!response.ok) throw new Error('普查同步失败')
